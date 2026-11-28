@@ -32,15 +32,26 @@ button:hover{transform:translateY(-2px);filter:brightness(1.12)}button:disabled{
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.history h2,.rules h2{color:var(--gold);margin:0 0 10px}.historylist{display:grid;gap:8px}.win{padding:10px 12px;background:#0b1624;border:1px solid #304968;border-radius:12px;display:flex;justify-content:space-between;gap:8px}.win strong{color:var(--gold)}.win span{color:#a8bdd5}
 .foot{font-size:12px;color:#8199b6;text-align:center;padding:12px}
 @media(max-width:650px){.grid{grid-template-columns:1fr}.stage{min-height:280px}}
+
+#owner{font-size:clamp(22px,5vw,52px);font-weight:900;color:#7dffb0;text-shadow:0 0 22px #3cff8a80;min-height:1.2em;margin:6px 0 2px;letter-spacing:2px}
+#owner.none{color:#ffb454;font-size:clamp(16px,3vw,26px)}#owner.pop{animation:pop .6s ease-out}
+.dir input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #496786;background:#0b1624;color:#fff;font-size:17px;margin-bottom:10px}
+.qres{padding:12px;border-radius:12px;background:#0b1624;border:1px solid #304968;margin-bottom:10px;min-height:20px}.qres b{color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chip{padding:3px 8px;border-radius:8px;background:#162840;color:#cfe3ff;font-size:13px;font-variant-numeric:tabular-nums}
+.chip.out{background:#3a1520;color:#ff8da1;text-decoration:line-through}.chip.win{background:#ffd66b;color:#201300;font-weight:900}
+.client{padding:9px 0;border-bottom:1px solid #1d2d44}.client strong{color:#e8f2ff}.client small{color:#8199b6}
+.elim{margin-top:10px;font-size:14px;color:#ff9aab}.elim div{padding:4px 0}
 </style></head><body>
 <header><div class="eyebrow">EDICIÓN ESPECIAL · SORTEO EN VIVO</div><h1>🎟️ GRAN RIFA 🎟️</h1><p>250 números · 2 premios · ¡Que comience el suspenso!</p></header>
 <main>
 <div class="panel"><div class="topstats"><div class="pill">🎫 En juego: <b id="left">250</b></div><div class="pill">🏆 Premios: <b>2</b></div><div class="pill">🎯 Ganadores: <b id="won">0</b>/2</div></div></div>
-<section class="stage" id="stage"><div class="round" id="roundLabel">RONDA 1 · PRIMER PREMIO</div><div id="display">---</div><div id="message">¿Quién se llevará el premio?</div><div id="submessage">Presiona el botón para iniciar el sorteo.</div>
+<section class="stage" id="stage"><div class="round" id="roundLabel">RONDA 1 · PRIMER PREMIO</div><div id="display">---</div><div id="message">¿Quién se llevará el premio?</div><div id="owner"></div><div id="submessage">Presiona el botón para iniciar el sorteo.</div>
 <div class="controls"><button class="primary" id="draw">🎲 INICIAR SORTEO</button><button class="secondary" id="sound">🔊 SONIDO ACTIVADO</button><button class="outline" id="fullscreen">⛶ Pantalla completa</button></div></section>
-<div class="grid"><section class="panel history"><h2>🏆 Resultados oficiales</h2><div class="historylist" id="history"><div class="win"><span>Primer premio</span><strong>Por sortear</strong></div><div class="win"><span>Segundo premio</span><strong>Por sortear</strong></div></div></section>
+<div class="grid"><section class="panel history"><h2>🏆 Resultados oficiales</h2><div class="historylist" id="history"><div class="win"><span>Primer premio</span><strong>Por sortear</strong></div><div class="win"><span>Segundo premio</span><strong>Por sortear</strong></div></div><div class="elim" id="elim"></div></section>
 <section class="panel rules"><h2>📜 Reglas del sorteo</h2><p>• Participan los números del <b>001 al 250</b>.</p><p>• En cada ronda salen tres números consecutivos: los dos primeros son eliminados sin premio; el tercero es el ganador.</p><p>• Los tres números extraídos en la primera ronda (incluido el ganador) quedan fuera y <b>no pueden repetirse</b> en la segunda.</p><p>• Cada ronda usa selección aleatoria criptográfica del navegador.</p><p class="foot">Sugerencia: proyecta esta pantalla en modo completo.</p></section></div>
-</main><div class="foot">SORTEO ALEATORIO · RESULTADO SIN REPETICIÓN</div>
+<section class="panel dir"><h2 style="color:var(--gold);margin:0 0 10px">🔎 Buscar número o cliente</h2>
+<input id="q" type="search" placeholder="Escribe un número (ej. 069) o un nombre..." autocomplete="off"><div class="qres" id="qres">Escribe arriba para buscar.</div>
+<details><summary style="cursor:pointer;color:#9ab4d3;margin-bottom:8px">📋 Ver todos los clientes y sus números (<span id="ncli"></span>)</summary><div id="dirlist"></div></details></section></main><div class="foot">SORTEO ALEATORIO · RESULTADO SIN REPETICIÓN</div>
 <script>
 const TOTAL=250;
 let available=Array.from({length:TOTAL},(_,i)=>i+1),wins=[],busy=false,soundOn=true;
@@ -51,6 +62,29 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function randomIndex(max){const arr=new Uint32Array(1),limit=Math.floor(4294967296/max)*max;do{crypto.getRandomValues(arr)}while(arr[0]>=limit);return arr[0]%max}
 function update(){$('left').textContent=available.length;$('won').textContent=wins.length;draw.disabled=busy||wins.length>=2}
 
+const OWNER={"001": "WILFREDO CABEZAS", "002": "MANUEL ORDAYA", "003": "JONATHAN RIVEROS", "004": "DANY CUYA", "005": "JONATHAN RIVEROS", "006": "JONATHAN RIVEROS", "007": "RONY TAYPE", "008": "KELSY BORJA", "009": "JORGE MALDONADO", "010": "KARINA", "011": "KELSY BORJA", "012": "TATSU ARAKAKI", "013": "JONATHAN RIVEROS", "014": "DANY CUYA", "015": "KELSY BORJA", "016": "TATSU ARAKAKI", "017": "KELSY BORJA", "018": "LUCHO ENCISO", "019": "FELIX VILCHEZ", "020": "LIZETH BADAJOS", "021": "LUCHO ENCISO", "022": "ERIKA", "023": "RONY TAYPE", "024": "KELSY BORJA", "025": "PAUL INFANSON", "026": "DANY CUYA", "027": "RONY TAYPE", "028": "ERIKA", "029": "JONATHAN RIVEROS", "030": "LUCHO ENCISO", "031": "MANUEL ORDAYA", "032": "FELIX VILCHEZ", "033": "RONY TAYPE", "034": "OSCAR", "035": "LIZETH BADAJOS", "036": "FELIX VILCHEZ", "037": "LIZETH BADAJOS", "038": "FELIX VILCHEZ", "039": "WILFREDO CABEZAS", "040": "KELVIN", "041": "TOME", "042": "LUCHO ENCISO", "043": "MANUEL ORDAYA", "044": "GREYDIS", "045": "LIZETH BADAJOS", "046": "TATSU ARAKAKI", "047": "TOME", "048": "RONY TAYPE", "049": "ERIKA", "050": "MANUEL ORDAYA", "051": "FELIX VILCHEZ", "052": "WILFREDO CABEZAS", "053": "JORGE MALDONADO", "054": "PAUL INFANSON", "055": "DANY CUYA", "056": "DANY CUYA", "057": "JORGE MALDONADO", "058": "FELIX VILCHEZ", "059": "JORGE MALDONADO", "060": "KELVIN", "061": "JORGE MALDONADO", "062": "DANY CUYA", "063": "ERIKA", "064": "PAUL INFANSON", "065": "WILFREDO CABEZAS", "066": "JORGE MALDONADO", "067": "DANY CUYA", "068": "PAUL INFANSON", "069": "ARTURO AYARZA", "070": "TOME", "071": "ITALO", "072": "FELIX VILCHEZ", "073": "MANUEL ORDAYA", "074": "JORGE MALDONADO", "075": "TOME", "076": "TECHY", "077": "JORGE MALDONADO", "078": "KARINA", "079": "KARINA", "080": "FELIX VILCHEZ", "081": "KARINA", "082": "CRIS ANSELMO", "083": "TATSU ARAKAKI", "084": "JORGE MALDONADO", "085": "WILFREDO CABEZAS", "086": "LUCHO ENCISO", "087": "FELIX VILCHEZ", "088": "MANUEL ORDAYA", "089": "TOME", "090": "JORGE MALDONADO", "091": "KELVIN", "092": "LIZETH BADAJOS", "093": "FELIX VILCHEZ", "094": "EVELY RAMOS", "095": "KARINA", "096": "PAUL INFANSON", "097": "TOME", "098": "GREYDIS", "099": "DANY CUYA", "100": "ARTURO AYARZA", "101": "ELSA ORDAYA", "102": "CRIS ANSELMO", "103": "MANUEL ORDAYA", "104": "FELIX VILCHEZ", "105": "GREYDIS", "106": "ARTURO AYARZA", "107": "FELIX VILCHEZ", "108": "DANY CUYA", "109": "ELSA ORDAYA", "110": "ELSA ORDAYA", "111": "ERIKA", "112": "CRIS ANSELMO", "113": "TOME", "114": "FELIX VILCHEZ", "115": "FELIX VILCHEZ", "116": "TOME", "117": "EVELY RAMOS", "118": "TOME", "119": "MANUEL ORDAYA", "120": "TATSU ARAKAKI", "121": "TOME", "122": "ARTURO AYARZA", "123": "OSCAR", "124": "CRIS ANSELMO", "125": "JUAN CARLOS", "126": "ARTURO AYARZA", "127": "OSCAR", "128": "CRIS ANSELMO", "129": "ITALO", "130": "CRIS ANSELMO", "131": "TECHY", "132": "MANUEL ORDAYA", "133": "TOME", "134": "EVELY RAMOS", "135": "ELSA ORDAYA", "136": "ITALO", "137": "TOME", "138": "TOME", "139": "ELSA ORDAYA", "140": "LUIS OLAZABAL", "141": "MANUEL ORDAYA", "142": "ITALO", "143": "JUAN CARLOS", "144": "ELSA ORDAYA", "145": "ITALO", "146": "TOME", "147": "DANY CUYA", "148": "OSCAR", "149": "JUAN CARLOS", "150": "TECHY", "151": "ELSA ORDAYA", "152": "TOME", "153": "LUIS OLAZABAL", "154": "ELSA ORDAYA", "155": "TOME", "156": "ELSA ORDAYA", "157": "ELSA ORDAYA", "158": "GREYDIS", "159": "EVELY RAMOS", "160": "LUIS OLAZABAL", "161": "FELIX VILCHEZ", "162": "TOME", "163": "FELIX VILCHEZ", "164": "TOME", "165": "CRIS ANSELMO", "166": "TOME", "167": "LUIS OLAZABAL", "168": "TOME", "169": "JUAN CARLOS", "170": "CRIS ANSELMO", "171": "TOME", "172": "TOME", "173": "TOME", "174": "TOME", "175": "JUAN CARLOS", "176": "TOME", "177": "ELSA ORDAYA", "178": "LUIS OLAZABAL", "179": "ELSA ORDAYA", "180": "TOME", "181": "TOME", "182": "GREYDIS", "183": "CRIS ANSELMO", "184": "TOME", "185": "TOME", "186": "ELSA ORDAYA", "187": "TOME", "188": "FELIX VILCHEZ", "189": "KELVIN", "190": "OSCAR", "191": "FELIX VILCHEZ", "192": "ELSA ORDAYA", "193": "EVELY RAMOS", "194": "ELSA ORDAYA", "195": "TECHY", "196": "TECHY", "197": "KELVIN", "198": "FELIX VILCHEZ", "199": "CRIS ANSELMO", "200": "FELIX VILCHEZ", "201": "GERSON HLEV", "202": "JONY PAPUCHO", "203": "JONY PAPUCHO", "204": "JONY PAPUCHO", "205": "JUAN CARLOS", "206": "JONY PAPUCHO", "207": "JONY PAPUCHO", "208": "JUAN CARLOS", "209": "JONY PAPUCHO", "210": "JONY PAPUCHO", "211": "JONY PAPUCHO", "212": "GERSON HLEV", "213": "GERSON HLEV", "214": "JONY PAPUCHO", "215": "JUAN CARLOS", "216": "JUAN CARLOS", "217": "JONY PAPUCHO", "218": "GERSON HLEV", "219": "GERSON HLEV", "220": "JUAN CARLOS", "221": "EMERSON", "222": "EMERSON", "223": "REINER FORES", "224": "VIVIANA", "225": "SEGUNDO", "226": "EMERSON", "227": "SEGUNDO", "228": "VIVIANA", "229": "REINER FORES", "230": "REINER FORES", "231": "VIVIANA", "232": "VIVIANA", "233": "VIVIANA", "234": "EMERSON", "235": "SEGUNDO", "236": "REINER FORES", "237": "SEGUNDO", "238": "EMERSON", "239": "REINER FORES", "240": "SEGUNDO", "241": "SEGUNDO", "242": "SEGUNDO", "244": "SEGUNDO", "245": "SEGUNDO", "249": "SEGUNDO"};
+const ownerOf=n=>OWNER[fmt(n)]||null;
+const CLIENTS=(()=>{const m={};for(const k in OWNER)(m[OWNER[k]]=m[OWNER[k]]||[]).push(k);return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0]))})();
+const outNums=new Set(),winNums=new Set(),elimLog=[];
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function chips(list){return '<div class="chips">'+list.map(k=>`<span class="chip ${winNums.has(k)?'win':outNums.has(k)?'out':''}">${k}</span>`).join('')+'</div>'}
+function showOwner(n,isWin){const o=$('owner'),nm=ownerOf(n);o.className=(nm?'':'none ')+(isWin?'pop':'');o.textContent=nm?'👤 '+nm:'⚠ Número sin asignar a ningún cliente'}
+function clearOwner(){$('owner').className='';$('owner').textContent=''}
+function renderDir(){
+ $('ncli').textContent=CLIENTS.length+' clientes';
+ $('dirlist').innerHTML=CLIENTS.map(([n,l])=>`<div class="client"><strong>${n}</strong> <small>· ${l.length} números</small>${chips(l)}</div>`).join('');
+ $('elim').innerHTML=elimLog.length?'<b>Números eliminados:</b>'+elimLog.map(e=>`<div>✖ ${fmt(e.n)} · ${e.name||'sin asignar'}</div>`).join(''):'';
+ search();
+}
+function search(){
+ const raw=$('q').value.trim(),r=$('qres');if(!raw){r.innerHTML='Escribe arriba para buscar.';return}
+ if(/^\d{1,3}$/.test(raw)){const k=raw.padStart(3,'0'),nm=OWNER[k];
+  const st=winNums.has(k)?'🏆 GANADOR':outNums.has(k)?'✖ ya salió (eliminado)':'⏳ aún en juego';
+  r.innerHTML=nm?`Número <b>${k}</b> → <b>${nm}</b><br><small>${st}</small>`:`Número <b>${k}</b> → <b style="color:#ffb454">sin asignar</b><br><small>${st}</small>`;return}
+ const q=norm(raw),f=CLIENTS.filter(([n])=>norm(n).includes(q));
+ r.innerHTML=f.length?f.map(([n,l])=>`<div class="client"><strong>${n}</strong> <small>· ${l.length} números</small>${chips(l)}</div>`).join(''):'Sin resultados.';
+}
+$('q').addEventListener('input',search);
 /* ============ MOTOR DE SONIDO (sintetizado, sin archivos, funciona offline) ============ */
 const SFX=(()=>{
  let ctx=null,master=null,noiseBuf=null;
@@ -151,7 +185,7 @@ function confetti(ms=4200){
 $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 SONIDO ACTIVADO':'🔇 SONIDO APAGADO';if(soundOn){SFX.unlock();SFX.chime()}};
 function announceWinner(n){
  wins.push(n);const h=$('history');h.innerHTML='';
- wins.forEach((num,i)=>{const d=document.createElement('div');d.className='win';d.innerHTML=`<span>${i===0?'🥇 Primer premio':'🥈 Segundo premio'}</span><strong>N.º ${fmt(num)}</strong>`;h.appendChild(d)});
+ wins.forEach((num,i)=>{const d=document.createElement('div');d.className='win';d.innerHTML=`<span>${i===0?'🥇 Primer premio':'🥈 Segundo premio'}</span><strong>N.º ${fmt(num)}${ownerOf(num)?' · '+ownerOf(num):' · sin asignar'}</strong>`;h.appendChild(d)});
  while(h.children.length<2){const d=document.createElement('div');d.className='win';d.innerHTML=`<span>${h.children.length===0?'Primer premio':'Segundo premio'}</span><strong>Por sortear</strong>`;h.appendChild(d)}
 }
 /* gira mostrando números al azar; cada giro hace "tic". slow=true frena al final (suspenso) */
@@ -170,31 +204,32 @@ draw.onclick=async()=>{
  const round=wins.length+1,label=round===1?'Primer premio':'Segundo premio';
  $('roundLabel').textContent=round===1?'RONDA 1 · PRIMER PREMIO':'RONDA 2 · SEGUNDO PREMIO';
  msg.textContent=round===1?'Tres números serán extraídos...':'¡Tres nuevos números! El anterior ganador no participa.';
- sub.textContent='Los números giran...';
+ sub.textContent='Los números giran...';clearOwner();
 
  /* número 1 */
  SFX.whoosh();SFX.riser(2.6);await spin(2600);
- let n=extract();display.className='';display.textContent=fmt(n);
+ let n=extract();display.className='';display.textContent=fmt(n);showOwner(n,false);outNums.add(fmt(n));elimLog.push({n,name:ownerOf(n)});renderDir();
  msg.textContent='Primer número extraído — NO GANADOR';sub.textContent=`Número ${fmt(n)} · Continúa el sorteo...`;
  SFX.eliminated();await sleep(900);SFX.heartbeat();await sleep(900);
 
  /* número 2 */
- msg.textContent='¡La tensión continúa!';sub.textContent='Buscando el segundo número...';
+ clearOwner();msg.textContent='¡La tensión continúa!';sub.textContent='Buscando el segundo número...';
  SFX.riser(2.2);await spin(2200);
- n=extract();display.className='';display.textContent=fmt(n);
+ n=extract();display.className='';display.textContent=fmt(n);showOwner(n,false);outNums.add(fmt(n));elimLog.push({n,name:ownerOf(n)});renderDir();
  msg.textContent='Segundo número extraído — NO GANADOR';sub.textContent=`Número ${fmt(n)} · ¡Ahora viene el ganador!`;
  SFX.eliminated();await sleep(900);SFX.heartbeat();await sleep(450);SFX.heartbeat();await sleep(900);
 
  /* número 3 = GANADOR: redoble + subida + frenado dramático */
- msg.textContent='🥁 ¡El número ganador está por salir!';sub.textContent='Redoble de tambores...';
+ clearOwner();msg.textContent='🥁 ¡El número ganador está por salir!';sub.textContent='Redoble de tambores...';
  SFX.riser(4.6);SFX.drumRoll(4.6);await spin(4600,true);
- const win=extract();display.className='winner';display.textContent=fmt(win);
+ const win=extract();display.className='winner';display.textContent=fmt(win);showOwner(win,true);winNums.add(fmt(win));
  msg.textContent='🎉 ¡EL TERCER NÚMERO ES EL GANADOR! 🎉';sub.textContent=`Número ${fmt(win)} · ${label}`;
  SFX.fanfare(round===2);confetti(round===2?6000:4200);
- announceWinner(win);busy=false;update();
+ announceWinner(win);busy=false;update();renderDir();
  if(wins.length===1){draw.textContent='🎲 SORTEAR SEGUNDO PREMIO'}
  else{draw.textContent='🏁 SORTEO FINALIZADO';sub.textContent='¡Gracias por participar! Los dos ganadores son distintos.'}
 };
+renderDir();
 $('fullscreen').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 </script></body></html>
